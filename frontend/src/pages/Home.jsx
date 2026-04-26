@@ -12,10 +12,10 @@ const Home = () => {
   };
 
   const categories = [
-    { id: 'residential', title: 'Residential', icon: '🏠', count: '1,200+' },
-    { id: 'apartments', title: 'Apartments', icon: '🏢', count: '850+' },
-    { id: 'villas', title: 'Villas', icon: '🌴', count: '320+' },
-    { id: 'commercial', title: 'Office', icon: '🏬', count: '450+' },
+    { id: 'residential', title: 'Residential', count: '1,200+' },
+    { id: 'apartments', title: 'Apartments', count: '850+' },
+    { id: 'villas', title: 'Villas', count: '320+' },
+    { id: 'commercial', title: 'Office', count: '450+' },
   ];
 
   const featured = [
@@ -57,8 +57,7 @@ const Home = () => {
               backdropFilter: 'blur(10px)',
               marginBottom: '2rem'
             }}>
-              <span style={{ color: '#6366f1' }}>✦</span>
-              <span style={{ fontWeight: '600', fontSize: '0.875rem' }}>ELEVATING MODERN LIVING</span>
+              <span style={{ fontWeight: '800', color: 'var(--primary)', letterSpacing: '2px' }}>URBANNEST EXCLUSIVE</span>
             </div>
             
             <h1 style={{ 
@@ -86,7 +85,7 @@ const Home = () => {
               borderRadius: 'var(--radius-xl)', 
               background: 'rgba(255, 255, 255, 0.15)',
               border: '1px solid rgba(255, 255, 255, 0.2)',
-              marginTop: '3.5rem'
+              marginTop: '6rem'
             }}>
               <form onSubmit={handleSearch} style={{ 
                 display: 'flex', 
@@ -130,7 +129,7 @@ const Home = () => {
       </section>
 
       {/* Stats/Categories */}
-      <section className="container" style={{ marginTop: '-2.5rem', position: 'relative', zIndex: 20 }}>
+      <section className="container" style={{ marginTop: '3rem', position: 'relative', zIndex: 20 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem' }}>
           {categories.map((cat, idx) => (
             <div key={cat.id} className={`glass animate-fade-in-up delay-${(idx+1)*100}`} style={{ 
@@ -143,7 +142,7 @@ const Home = () => {
               border: '1px solid var(--border-color)',
               boxShadow: 'var(--shadow-lg)'
             }}>
-              <div style={{ fontSize: '2rem', background: '#f5f7ff', padding: '0.75rem', borderRadius: '1rem' }}>{cat.icon}</div>
+              <div style={{ width: '4px', height: '40px', background: 'var(--primary)', borderRadius: '2px' }}></div>
               <div>
                 <h3 style={{ fontWeight: '700', fontSize: '1.125rem' }}>{cat.title}</h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>{cat.count} Listings</p>
@@ -182,8 +181,8 @@ const Home = () => {
                 </div>
                 <div style={{ padding: '2rem' }}>
                   <h3 style={{ fontSize: '1.5rem', fontWeight: '700', marginBottom: '0.5rem' }}>{item.title}</h3>
-                  <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    📍 {item.location}
+                  <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', fontSize: '0.95rem', fontWeight: '500' }}>
+                    {item.location}
                   </p>
                   <div style={{ 
                     display: 'flex', 
@@ -193,8 +192,8 @@ const Home = () => {
                     color: 'var(--text-main)',
                     fontWeight: '600'
                   }}>
-                    <span>🛏️ {item.beds} Beds</span>
-                    <span>🛁 {item.baths} Baths</span>
+                    <span>{item.beds} BEDS</span>
+                    <span>{item.baths} BATHS</span>
                   </div>
                 </div>
               </div>

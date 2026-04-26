@@ -44,7 +44,9 @@ const propertySchema = new mongoose.Schema({
     default: 'pending'
   },
 
-  isAvailable: { type: Boolean, default: true }
+  isAvailable: { type: Boolean, default: true },
+  isFeatured: { type: Boolean, default: false },
+  category: { type: String, default: 'Standard' }, // e.g., 'Luxury', 'Minimalist', 'Commercial'
 }, {
   timestamps: true
 });

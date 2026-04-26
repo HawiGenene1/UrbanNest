@@ -1,13 +1,28 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { loginUser } from '../services/api';
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const submitHandler = (e) => {
+  const submitHandler = async (e) => {
     e.preventDefault();
-    console.log('Login attempt', { email, password });
+    setError('');
+    setLoading(true);
+    try {
+      const data = await loginUser(email, password);
+      localStorage.setItem('userInfo', JSON.stringify(data));
+      navigate('/dashboard');
+      window.location.reload();
+    } catch (err) {
+      setError(err.message || 'Invalid email or password');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -38,6 +53,12 @@ const Login = () => {
           <h2 style={{ fontSize: '2rem', fontWeight: '900', color: 'var(--text-main)', marginBottom: '0.5rem' }}>UrbanNest</h2>
           <p style={{ color: 'var(--text-muted)', fontWeight: '500' }}>Login to access your premium dashboard</p>
         </div>
+
+        {error && (
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', marginBottom: '1rem', fontWeight: '600', fontSize: '0.9rem' }}>
+            {error}
+          </div>
+        )}
 
         <form onSubmit={submitHandler} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div className="animate-fade-in-up delay-100">
@@ -70,8 +91,8 @@ const Login = () => {
             />
           </div>
           
-          <button type="submit" className="btn-primary animate-fade-in-up delay-300" style={{ padding: '1rem', fontSize: '1rem', fontWeight: '700', width: '100%', marginTop: '0.5rem' }}>
-            Sign in to Portal
+          <button type="submit" className="btn-primary animate-fade-in-up delay-300" style={{ padding: '1rem', fontSize: '1rem', fontWeight: '700', width: '100%', marginTop: '0.5rem' }} disabled={loading}>
+            {loading ? 'Signing in...' : 'Sign in to Portal'}
           </button>
         </form>
 

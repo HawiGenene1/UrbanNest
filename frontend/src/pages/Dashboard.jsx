@@ -1,54 +1,146 @@
 import { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import {
+  fetchMyBookings, fetchMyPayments, fetchMyMessages,
+  fetchMyProperties, fetchOwnerStats, fetchAgentStats,
+  createMaintenanceRequest, sendMessage, updateUser,
+} from '../services/api';
 
 const Dashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('bookings');
+  const userInfo = JSON.parse(localStorage.getItem('userInfo'));
+  const userRole = userInfo?.role || 'user';
   
+  const [activeTab, setActiveTab] = useState('bookings');
+  const [bookings, setBookings] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [myProperties, setMyProperties] = useState([]);
+  const [stats, setStats] = useState({});
+  const [dataLoading, setDataLoading] = useState(false);
+  const [maintenanceForm, setMaintenanceForm] = useState({ propertyId: '', title: '', description: '', urgency: 'medium' });
+  const [maintenanceMsg, setMaintenanceMsg] = useState('');
+  const [profileForm, setProfileForm] = useState({ name: userInfo?.name || '', email: userInfo?.email || '' });
+  const [profileMsg, setProfileMsg] = useState('');
+
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    if(params.get('tab')) {
+    if (params.get('tab')) {
       setActiveTab(params.get('tab'));
+    } else {
+      if (userRole === 'owner') setActiveTab('properties');
+      else if (userRole === 'agent') setActiveTab('leads');
     }
-  }, [location.search]);
+  }, [location.search, userRole]);
 
-  const [bookings] = useState([
-    { _id: '1', property: 'Modern Glass Villa', type: 'Viewing', date: 'Oct 20, 2026', time: '10:00 AM', status: 'Confirmed', img: 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=150' },
-    { _id: '2', property: 'Downtown Tech Loft', type: 'Rental', date: 'Nov 01, 2026', time: 'N/A', status: 'Processing', img: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=150' },
-  ]);
+  useEffect(() => {
+    loadTabData(activeTab);
+  }, [activeTab]);
+
+  const loadTabData = async (tab) => {
+    setDataLoading(true);
+    try {
+      if (tab === 'bookings') {
+        const data = await fetchMyBookings();
+        setBookings(data);
+      } else if (tab === 'rent' || tab === 'income') {
+        const data = await fetchMyPayments();
+        setPayments(data);
+      } else if (tab === 'messages') {
+        const data = await fetchMyMessages();
+        setMessages(data);
+      } else if (tab === 'properties' || tab === 'leads') {
+        const data = await fetchMyProperties();
+        setMyProperties(data);
+        if (userRole === 'owner') {
+          const s = await fetchOwnerStats();
+          setStats(s);
+        } else if (userRole === 'agent') {
+          const s = await fetchAgentStats();
+          setStats(s);
+        }
+      }
+    } catch (err) {
+      console.error('Dashboard load error:', err);
+    } finally {
+      setDataLoading(false);
+    }
+  };
+
+  const handleMaintenanceSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await createMaintenanceRequest(maintenanceForm);
+      setMaintenanceMsg('Request submitted successfully!');
+      setMaintenanceForm({ propertyId: '', title: '', description: '', urgency: 'medium' });
+    } catch (err) {
+      setMaintenanceMsg(err.message);
+    }
+  };
+
+  const handleProfileSave = async (e) => {
+    e.preventDefault();
+    try {
+      const updated = await updateUser(userInfo._id, profileForm);
+      const newInfo = { ...userInfo, ...updated };
+      localStorage.setItem('userInfo', JSON.stringify(newInfo));
+      setProfileMsg('Settings saved!');
+    } catch (err) {
+      setProfileMsg(err.message);
+    }
+  };
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     navigate(`/dashboard?tab=${tab}`);
   };
 
-  const navItems = [
-    { id: 'bookings', label: 'Bookings & Viewings', icon: '📅' },
-    { id: 'saved', label: 'Saved Properties', icon: '❤️' },
-    { id: 'rent', label: 'Tenancy & Payments', icon: '💳' },
-    { id: 'maintenance', label: 'Maintenance', icon: '🛠️' },
-    { id: 'messages', label: 'Messages', icon: '💬', count: 2 },
-    { id: 'profile', label: 'Account Settings', icon: '⚙️' },
-  ];
+  // Strictly separated nav items
+  const getNavItems = () => {
+    switch(userRole) {
+      case 'owner':
+        return [
+          { id: 'properties', label: 'My Properties' },
+          { id: 'bookings', label: 'Booking Requests' },
+          { id: 'income', label: 'Rental Income' },
+          { id: 'maintenance', label: 'Maintenance Hub' },
+          { id: 'profile', label: 'Settings' },
+        ];
+      case 'agent':
+        return [
+          { id: 'leads', label: 'Lead Management' },
+          { id: 'viewings', label: 'Viewings Schedule' },
+          { id: 'properties', label: 'Managed Inventory' },
+          { id: 'commissions', label: 'Commissions' },
+          { id: 'profile', label: 'Settings' },
+        ];
+      default: // tenant / user
+        return [
+          { id: 'bookings', label: 'My Bookings' },
+          { id: 'saved', label: 'Watchlist' },
+          { id: 'rent', label: 'Rent & Payments' },
+          { id: 'maintenance', label: 'Maintenance Requests' },
+          { id: 'messages', label: 'Inbox', count: 2 },
+          { id: 'profile', label: 'Settings' },
+        ];
+    }
+  };
+
+  const navItems = getNavItems();
 
   return (
-    <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', padding: '3rem 0' }}>
+    <div className="dashboard-page page-container" style={{ backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       <div className="container" style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: '3rem' }}>
         
-        {/* Modern Sidebar Nav */}
         <aside className="animate-fade-in-up" style={{ position: 'sticky', top: '6rem' }}>
-          <div className="glass" style={{ 
-            padding: '2.5rem', 
-            borderRadius: 'var(--radius-2xl)', 
-            background: 'white',
-            border: '1px solid var(--border-color)',
-            boxShadow: 'var(--shadow-lg)'
-          }}>
+          <div className="glass" style={{ padding: '2.5rem', borderRadius: 'var(--radius-2xl)', background: 'white', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-lg)' }}>
             <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-               <div style={{ width: '80px', height: '80px', backgroundColor: 'var(--primary)', color: 'white', borderRadius: '50%', margin: '0 auto 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: '900' }}>JD</div>
-               <h3 style={{ fontSize: '1.25rem', fontWeight: '800', marginBottom: '0.25rem' }}>Jane Doe</h3>
-               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', fontWeight: '600' }}>PREMIUM MEMBER</p>
+               <div style={{ width: '80px', height: '80px', backgroundColor: 'var(--primary)', color: 'white', borderRadius: '50%', margin: '0 auto 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: '900' }}>
+                 {userInfo?.name?.substring(0, 2).toUpperCase() || 'JD'}
+               </div>
+               <h3 style={{ fontSize: '1.25rem', fontWeight: '800', marginBottom: '0.25rem' }}>{userInfo?.name || 'Guest'}</h3>
+               <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', fontWeight: '600' }}>{userRole.toUpperCase()} ACCOUNT</p>
             </div>
 
             <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -57,151 +149,220 @@ const Dashboard = () => {
                   key={item.id}
                   onClick={() => handleTabChange(item.id)}
                   style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: '1rem',
-                    width: '100%', 
-                    padding: '1rem 1.25rem', 
-                    border: 'none',
-                    borderRadius: 'var(--radius-lg)',
+                    display: 'flex', alignItems: 'center', gap: '1rem', width: '100%', padding: '1rem 1.25rem', border: 'none', borderRadius: 'var(--radius-lg)',
                     background: activeTab === item.id ? 'var(--primary)' : 'transparent',
                     color: activeTab === item.id ? 'white' : 'var(--text-muted)',
-                    fontWeight: '700',
-                    fontSize: '0.95rem',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                    textAlign: 'left'
+                    fontWeight: '700', cursor: 'pointer', transition: 'all 0.2s', textAlign: 'left'
                   }}
                 >
-                  <span style={{ fontSize: '1.1rem' }}>{item.icon}</span>
+                  <div style={{ width: '4px', height: '16px', borderRadius: '2px', background: activeTab === item.id ? 'white' : 'var(--primary)', flexShrink: 0 }}></div>
                   <span style={{ flex: 1 }}>{item.label}</span>
-                  {item.count && (
-                    <span style={{ background: activeTab === item.id ? 'rgba(255,255,255,0.2)' : 'var(--accent)', color: 'white', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>
-                      {item.count}
-                    </span>
-                  )}
                 </button>
               ))}
             </nav>
-            
-            <button style={{ marginTop: '3rem', width: '100%', padding: '1rem', border: '1px solid #fee2e2', background: '#fef2f2', color: '#ef4444', borderRadius: 'var(--radius-lg)', fontWeight: '700', cursor: 'pointer' }}>
-              Sign Out
-            </button>
           </div>
         </aside>
 
-        {/* Content Area */}
         <main className="animate-fade-in-up delay-200">
+           <nav style={{ marginBottom: '1.5rem', display: 'flex', gap: '0.5rem', fontSize: '0.8rem', fontWeight: '700', color: 'var(--text-muted)' }}>
+              <Link to="/" style={{ color: 'var(--primary)', textDecoration: 'none' }}>HOME</Link>
+              <span>/</span>
+              <span>DASHBOARD</span>
+           </nav>
            <header style={{ marginBottom: '3rem' }}>
               <h1 style={{ fontSize: '2.5rem', fontWeight: '900' }}>
                 {navItems.find(i => i.id === activeTab)?.label}
               </h1>
-              <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', marginTop: '0.5rem' }}>Manage your property portfolio and interactions.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', marginTop: '0.5rem' }}>
+                {userRole === 'owner' ? 'Oversee your property assets and financial performance.' : 
+                 userRole === 'agent' ? 'Manage property portfolios and client communications.' :
+                 'Track your sanctuary searches and active tenancies.'}
+              </p>
            </header>
 
            <div className="glass" style={{ minHeight: '600px', background: 'white', borderRadius: 'var(--radius-2xl)', border: '1px solid var(--border-color)', padding: '2.5rem' }}>
-              
-              {/* BOOKINGS VIEW */}
-              {activeTab === 'bookings' && (
+
+              {dataLoading && (
+                <div style={{ textAlign: 'center', padding: '4rem 0', color: 'var(--text-muted)' }}>Loading...</div>
+              )}
+
+              {/* BOOKINGS */}
+              {!dataLoading && activeTab === 'bookings' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                   {bookings.map(b => (
-                     <div key={b._id} style={{ display: 'flex', gap: '2rem', padding: '1.5rem', border: '1px solid #f1f5f9', borderRadius: 'var(--radius-xl)', alignItems: 'center', background: '#f8fafc' }}>
-                        <img src={b.img} alt={b.property} style={{ width: '120px', height: '120px', borderRadius: 'var(--radius-lg)', objectFit: 'cover' }} />
-                        <div style={{ flex: 1 }}>
-                           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                             <h3 style={{ fontSize: '1.25rem', fontWeight: '800' }}>{b.property}</h3>
-                             <span className={`badge ${b.status === 'Confirmed' ? 'badge-sale' : 'badge-rent'}`} style={{ fontWeight: '800' }}>{b.status.toUpperCase()}</span>
-                           </div>
-                           <p style={{ color: 'var(--text-muted)', fontWeight: '600' }}>{b.type} • {b.date} • {b.time}</p>
+                  {bookings.length === 0 && <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '4rem' }}>No bookings yet.</p>}
+                  {bookings.map(b => (
+                    <div key={b._id} style={{ display: 'flex', gap: '2rem', padding: '1.5rem', border: '1px solid #f1f5f9', borderRadius: 'var(--radius-xl)', alignItems: 'center', background: '#f8fafc' }}>
+                      <img
+                        src={b.property?.media?.photos?.[0] || 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=150'}
+                        alt={b.property?.title}
+                        style={{ width: '120px', height: '120px', borderRadius: 'var(--radius-lg)', objectFit: 'cover' }}
+                      />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                          <h3 style={{ fontSize: '1.25rem', fontWeight: '800' }}>{b.property?.title || 'Property'}</h3>
+                          <span className={`badge ${b.status === 'confirmed' ? 'badge-sale' : 'badge-rent'}`} style={{ fontWeight: '800' }}>{b.status?.toUpperCase()}</span>
                         </div>
-                        <button className="btn-secondary" style={{ padding: '0.75rem 1.5rem', borderRadius: 'var(--radius-lg)' }}>Action Required</button>
-                     </div>
-                   ))}
+                        <p style={{ color: 'var(--text-muted)', fontWeight: '600' }}>
+                          {b.type} • {new Date(b.date).toLocaleDateString()} {b.timeSlot ? `• ${b.timeSlot}` : ''}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 
-              {/* RENT & PAYMENTS VIEW */}
-              {activeTab === 'rent' && (
+              {/* OWNER PROPERTIES */}
+              {!dataLoading && activeTab === 'properties' && userRole === 'owner' && (
                 <div>
-                   <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '2rem', marginBottom: '2rem' }}>
-                      <div className="glass" style={{ padding: '2rem', background: 'var(--primary)', color: 'white', borderRadius: 'var(--radius-xl)' }}>
-                         <p style={{ fontSize: '0.85rem', fontWeight: '700', letterSpacing: '1px', opacity: 0.8 }}>NEXT PAYMENT DUE</p>
-                         <h2 style={{ fontSize: '3rem', fontWeight: '900', margin: '1rem 0' }}>120,000 ETB</h2>
-                         <button style={{ padding: '1rem 2rem', background: 'white', color: 'var(--primary)', border: 'none', borderRadius: 'var(--radius-lg)', fontWeight: '800', width: '100%', marginTop: '1rem' }}>PAY NOW VIA CHAPA</button>
-                      </div>
-                      <div style={{ padding: '2rem', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-xl)', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-                         <p style={{ fontWeight: '700', color: 'var(--text-muted)', marginBottom: '1rem' }}>QUICK ACTIONS</p>
-                         <button style={{ width: '100%', padding: '0.75rem', marginBottom: '0.5rem', border: '1px solid #e2e8f0', borderRadius: 'var(--radius-md)', background: 'white', fontWeight: '600' }}>Download Lease</button>
-                         <button style={{ width: '100%', padding: '0.75rem', border: '1px solid #e2e8f0', borderRadius: 'var(--radius-md)', background: 'white', fontWeight: '600' }}>Request Statement</button>
-                      </div>
-                   </div>
-                   
-                   <h3 style={{ fontSize: '1.25rem', fontWeight: '800', margin: '2rem 0 1rem' }}>Payment History</h3>
-                   <div style={{ border: '1px solid #f1f5f9', borderRadius: 'var(--radius-xl)', overflow: 'hidden' }}>
-                      {[1,2,3].map(i => (
-                        <div key={i} style={{ padding: '1.25rem 2rem', display: 'flex', justifyContent: 'space-between', borderBottom: i < 3 ? '1px solid #f1f5f9' : 'none', alignItems: 'center' }}>
-                           <div>
-                             <p style={{ fontWeight: '700' }}>Rent Payment - Oct 2026</p>
-                             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Transaction ID: #URB-992384</p>
-                           </div>
-                           <div style={{ textAlign: 'right' }}>
-                             <p style={{ fontWeight: '800', color: 'var(--primary)' }}>- 120,000 ETB</p>
-                             <p style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--secondary)' }}>COMPLETED</p>
-                           </div>
+                  {stats.totalProperties !== undefined && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
+                      {[
+                        { label: 'Properties', value: stats.totalProperties },
+                        { label: 'Total Bookings', value: stats.totalBookings },
+                        { label: 'Revenue (ETB)', value: stats.totalRevenue?.toLocaleString() || 0 },
+                      ].map((s, i) => (
+                        <div key={i} style={{ padding: '1.5rem', background: '#f8fafc', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-color)', textAlign: 'center' }}>
+                          <div style={{ fontSize: '2rem', fontWeight: '900', color: 'var(--primary)' }}>{s.value}</div>
+                          <div style={{ color: 'var(--text-muted)', fontWeight: '600', fontSize: '0.85rem' }}>{s.label}</div>
                         </div>
                       ))}
-                   </div>
-                </div>
-              )}
-
-              {/* Maintenance View */}
-              {activeTab === 'maintenance' && (
-                <div>
-                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-                      <h3 style={{ fontWeight: '800' }}>Request Center</h3>
-                      <button className="btn-primary" style={{ padding: '0.75rem 1.5rem', borderRadius: 'var(--radius-lg)' }}>New Maintenance Request</button>
-                   </div>
-                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                     {[1, 2].map(i => (
-                        <div key={i} style={{ padding: '1.5rem', border: '1px solid #f1f5f9', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                           <div style={{ width: '12px', height: '12px', background: i === 1 ? 'var(--secondary)' : 'var(--accent)', borderRadius: '50%' }}></div>
-                           <div style={{ flex: 1 }}>
-                              <p style={{ fontSize: '1.1rem', fontWeight: '700' }}>{i === 1 ? 'Broken AC Unit' : 'Leaking Kitchen Sink'}</p>
-                              <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Submitted: Oct 18, 2026 • Status: {i === 1 ? 'Scheduled' : 'Pending Review'}</p>
-                           </div>
-                           <button className="btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}>View Details</button>
+                    </div>
+                  )}
+                  {myProperties.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '4rem 0' }}>
+                      <h3 style={{ fontWeight: '800' }}>No active listings.</h3>
+                      <button onClick={() => navigate('/properties/new')} className="btn-primary" style={{ marginTop: '1.5rem', padding: '1rem 2.5rem' }}>Add New Property</button>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                      {myProperties.map(prop => (
+                        <div key={prop._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 1.5rem', background: '#f8fafc', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-color)' }}>
+                          <div>
+                            <h4 style={{ fontWeight: '800', marginBottom: '0.25rem' }}>{prop.title}</h4>
+                            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{prop.location?.city} • ETB {Number(prop.price).toLocaleString()}</p>
+                          </div>
+                          <span style={{ fontSize: '0.75rem', fontWeight: '900', padding: '0.35rem 0.75rem', borderRadius: '2rem', background: prop.approvalStatus === 'approved' ? '#ecfdf5' : '#fff7ed', color: prop.approvalStatus === 'approved' ? '#059669' : '#d97706' }}>
+                            {prop.approvalStatus?.toUpperCase()}
+                          </span>
                         </div>
-                     ))}
-                   </div>
+                      ))}
+                      <button onClick={() => navigate('/properties/new')} className="btn-primary" style={{ width: 'max-content', padding: '0.75rem 2rem', marginTop: '0.5rem' }}>+ Add Property</button>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* Account Settings VIEW */}
-              {activeTab === 'profile' && (
-                <div style={{ maxWidth: '600px' }}>
-                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                         <div>
-                            <label style={{ display: 'block', fontWeight: '700', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>FIRST NAME</label>
-                            <input type="text" className="input-base" defaultValue="Jane" />
-                         </div>
-                         <div>
-                            <label style={{ display: 'block', fontWeight: '700', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>LAST NAME</label>
-                            <input type="text" className="input-base" defaultValue="Doe" />
-                         </div>
-                      </div>
-                      <div>
-                         <label style={{ display: 'block', fontWeight: '700', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>EMAIL ADDRESS</label>
-                         <input type="email" className="input-base" defaultValue="jane.doe@example.com" />
-                      </div>
-                      <div>
-                         <label style={{ display: 'block', fontWeight: '700', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>PHONE NUMBER</label>
-                         <input type="tel" className="input-base" defaultValue="+251 911 223 344" />
-                      </div>
-                      <button className="btn-primary" style={{ width: 'max-content', padding: '1rem 3rem', marginTop: '1rem', borderRadius: 'var(--radius-lg)' }}>Update Profile</button>
-                   </div>
+              {/* AGENT LEADS */}
+              {!dataLoading && (activeTab === 'leads' || activeTab === 'viewings') && userRole === 'agent' && (
+                <div>
+                  {stats.managedProperties !== undefined && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
+                      {[
+                        { label: 'Managed Properties', value: stats.managedProperties },
+                        { label: 'Active Leads', value: stats.activeLeads },
+                        { label: 'Completed Deals', value: stats.completedDeals },
+                      ].map((s, i) => (
+                        <div key={i} style={{ padding: '1.5rem', background: '#f8fafc', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-color)', textAlign: 'center' }}>
+                          <div style={{ fontSize: '2rem', fontWeight: '900', color: 'var(--primary)' }}>{s.value}</div>
+                          <div style={{ color: 'var(--text-muted)', fontWeight: '600', fontSize: '0.85rem' }}>{s.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '2rem' }}>
+                    {myProperties.length === 0 ? 'No managed properties yet.' : `Managing ${myProperties.length} properties.`}
+                  </p>
                 </div>
               )}
+
+              {/* RENT / INCOME */}
+              {!dataLoading && (activeTab === 'rent' || activeTab === 'income') && (
+                <div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: '2rem', marginBottom: '2rem' }}>
+                    <div className="glass" style={{ padding: '2rem', background: 'var(--primary)', color: 'white', borderRadius: 'var(--radius-xl)' }}>
+                      <p style={{ fontSize: '0.85rem', fontWeight: '700', letterSpacing: '1px', opacity: 0.8 }}>
+                        {userRole === 'owner' ? 'TOTAL RENTAL REVENUE' : 'TOTAL PAID'}
+                      </p>
+                      <h2 style={{ fontSize: '3rem', fontWeight: '900', margin: '1rem 0' }}>
+                        ETB {payments.filter(p => p.status === 'completed').reduce((s, p) => s + p.amount, 0).toLocaleString()}
+                      </h2>
+                    </div>
+                    <div style={{ padding: '2rem', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-xl)' }}>
+                      <p style={{ fontWeight: '700', color: 'var(--text-muted)', marginBottom: '1rem' }}>PAYMENT HISTORY</p>
+                      <p style={{ fontWeight: '800', fontSize: '1.5rem' }}>{payments.length} transactions</p>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    {payments.map(pay => (
+                      <div key={pay._id} style={{ display: 'flex', justifyContent: 'space-between', padding: '1rem 1.5rem', background: '#f8fafc', borderRadius: 'var(--radius-lg)', border: '1px solid var(--border-color)' }}>
+                        <div>
+                          <p style={{ fontWeight: '700' }}>{pay.property?.title || 'Property'}</p>
+                          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{pay.type} • {new Date(pay.createdAt).toLocaleDateString()}</p>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <p style={{ fontWeight: '800', color: 'var(--primary)' }}>ETB {pay.amount?.toLocaleString()}</p>
+                          <span style={{ fontSize: '0.7rem', fontWeight: '900', color: pay.status === 'completed' ? '#059669' : '#d97706' }}>{pay.status?.toUpperCase()}</span>
+                        </div>
+                      </div>
+                    ))}
+                    {payments.length === 0 && <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '2rem' }}>No payment records yet.</p>}
+                  </div>
+                </div>
+              )}
+
+              {/* MAINTENANCE */}
+              {!dataLoading && activeTab === 'maintenance' && (
+                <div>
+                  <h3 style={{ fontWeight: '800', marginBottom: '1.5rem' }}>Submit a Maintenance Request</h3>
+                  <form onSubmit={handleMaintenanceSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', maxWidth: '600px' }}>
+                    <input className="input-base" placeholder="Property ID" value={maintenanceForm.propertyId} onChange={e => setMaintenanceForm(f => ({ ...f, propertyId: e.target.value }))} required />
+                    <input className="input-base" placeholder="Issue Title" value={maintenanceForm.title} onChange={e => setMaintenanceForm(f => ({ ...f, title: e.target.value }))} required />
+                    <textarea className="input-base" rows="3" placeholder="Describe the issue..." value={maintenanceForm.description} onChange={e => setMaintenanceForm(f => ({ ...f, description: e.target.value }))} required />
+                    <select className="input-base" value={maintenanceForm.urgency} onChange={e => setMaintenanceForm(f => ({ ...f, urgency: e.target.value }))}>
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                      <option value="emergency">Emergency</option>
+                    </select>
+                    {maintenanceMsg && <p style={{ color: maintenanceMsg.includes('success') ? '#059669' : '#dc2626', fontWeight: '600' }}>{maintenanceMsg}</p>}
+                    <button type="submit" className="btn-primary" style={{ width: 'max-content', padding: '0.75rem 2rem' }}>Submit Request</button>
+                  </form>
+                </div>
+              )}
+
+              {/* MESSAGES */}
+              {!dataLoading && activeTab === 'messages' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {messages.length === 0 && <p style={{ color: 'var(--text-muted)', textAlign: 'center', marginTop: '4rem' }}>No messages yet.</p>}
+                  {messages.map(msg => (
+                    <div key={msg._id} style={{ padding: '1.25rem 1.5rem', background: msg.isRead ? '#f8fafc' : '#f0f4ff', borderRadius: 'var(--radius-lg)', border: `1px solid ${msg.isRead ? 'var(--border-color)' : 'var(--primary)'}` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                        <span style={{ fontWeight: '800' }}>From: {msg.sender?.name}</span>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(msg.createdAt).toLocaleDateString()}</span>
+                      </div>
+                      {msg.property && <p style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: '700', marginBottom: '0.25rem' }}>Re: {msg.property?.title}</p>}
+                      <p style={{ color: 'var(--text-muted)' }}>{msg.content}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* PROFILE */}
+              {!dataLoading && activeTab === 'profile' && (
+                <form onSubmit={handleProfileSave} style={{ maxWidth: '600px', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>FULL NAME</label>
+                    <input type="text" className="input-base" value={profileForm.name} onChange={e => setProfileForm(f => ({ ...f, name: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontWeight: '700', color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '0.5rem' }}>EMAIL ADDRESS</label>
+                    <input type="email" className="input-base" value={profileForm.email} onChange={e => setProfileForm(f => ({ ...f, email: e.target.value }))} />
+                  </div>
+                  {profileMsg && <p style={{ color: profileMsg.includes('saved') ? '#059669' : '#dc2626', fontWeight: '600' }}>{profileMsg}</p>}
+                  <button type="submit" className="btn-primary" style={{ width: 'max-content', padding: '1rem 3rem', borderRadius: 'var(--radius-lg)' }}>Save Settings</button>
+                </form>
+              )}
+
            </div>
         </main>
       </div>

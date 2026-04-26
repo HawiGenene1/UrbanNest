@@ -1,18 +1,42 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useJsApiLoader, GoogleMap, MarkerF, InfoWindowF } from '@react-google-maps/api';
+import { fetchProperties } from '../services/api';
 
-const MAP_CENTER = { lat: 9.005401, lng: 38.763611 }; // Central Addis Ababa
+const MAP_CENTER = { lat: 9.005401, lng: 38.763611 };
 
 const Properties = () => {
   const [viewMode, setViewMode] = useState('grid');
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState('All');
-  const [favorites, setFavorites] = useState(['1']);
+  const [favorites, setFavorites] = useState([]);
+  const [properties, setProperties] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchParams] = useSearchParams();
 
   const toggleFavorite = (e, id) => {
     e.preventDefault();
     setFavorites(prev => prev.includes(id) ? prev.filter(f => f !== id) : [...prev, id]);
+  };
+
+  useEffect(() => {
+    const search = searchParams.get('search') || '';
+    setSearchTerm(search);
+    loadProperties();
+  }, []);
+
+  const loadProperties = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await fetchProperties();
+      setProperties(data);
+    } catch (err) {
+      setError('Failed to load properties. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const { isLoaded } = useJsApiLoader({
@@ -22,35 +46,50 @@ const Properties = () => {
   
   const [activeMarker, setActiveMarker] = useState(null);
 
-  const propertiesData = [
-    { id: '1', title: 'Modern Glass Villa', location: 'Bole, Addis Ababa', price: '45,000,000 ETB', type: 'Residential', status: 'For Sale', beds: 4, baths: 3, sqft: 3500, rating: 4.8, reviews: 24, img: 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=600', lat: 9.0000, lng: 38.7833 },
-    { id: '2', title: 'Downtown Tech Loft', location: 'Kazanchis, Addis Ababa', price: '120,000 ETB/mo', type: 'Apartment', status: 'For Rent', beds: 2, baths: 2, sqft: 1200, rating: 4.9, reviews: 41, img: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600', lat: 9.0167, lng: 38.7667 },
-    { id: '3', title: 'Suburban Family Home', location: 'CMC, Addis Ababa', price: '25,000,000 ETB', type: 'Residential', status: 'For Sale', beds: 5, baths: 4, sqft: 4000, rating: 4.5, reviews: 15, img: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600', lat: 9.0200, lng: 38.8300 },
-    { id: '4', title: 'Prime Retail Space', location: 'Piazza, Addis Ababa', price: '300,000 ETB/mo', type: 'Commercial', status: 'For Rent', beds: 0, baths: 2, sqft: 2500, rating: 4.7, reviews: 8, img: 'https://images.unsplash.com/photo-1497366216548-37526070297c?w=600', lat: 9.0300, lng: 38.7500 },
-    { id: '5', title: 'Luxury Penthouse', location: 'Bole, Addis Ababa', price: '65,000,000 ETB', type: 'Apartment', status: 'For Sale', beds: 3, baths: 3.5, sqft: 2800, rating: 5.0, reviews: 32, img: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=600', lat: 8.9950, lng: 38.7900 },
-    { id: '6', title: 'Cozy Studio', location: 'Gerji, Addis Ababa', price: '45,000 ETB/mo', type: 'Apartment', status: 'For Rent', beds: 1, baths: 1, sqft: 600, rating: 4.2, reviews: 19, img: 'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?w=600', lat: 8.9900, lng: 38.8100 },
-  ];
+  // Normalize API property to display shape
+  const normalize = (p) => ({
+    id: p._id,
+    title: p.title,
+    location: `${p.location?.address || ''}, ${p.location?.city || ''}`.trim().replace(/^,\s*/, ''),
+    price: `${p.currency || 'ETB'} ${Number(p.price).toLocaleString()}${p.status === 'for_rent' ? '/mo' : ''}`,
+    type: p.type ? p.type.charAt(0).toUpperCase() + p.type.slice(1) : 'Property',
+    status: p.status === 'for_rent' ? 'For Rent' : 'For Sale',
+    beds: p.features?.bedrooms || 0,
+    baths: p.features?.bathrooms || 0,
+    sqft: p.features?.areaSquareFeet || 0,
+    rating: 4.5,
+    img: p.media?.photos?.[0] || 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=600',
+    lat: p.location?.coordinates?.lat || 9.005401,
+    lng: p.location?.coordinates?.lng || 38.763611,
+  });
 
-  const filteredProperties = propertiesData.filter(p => {
+  const filteredProperties = properties.map(normalize).filter(p => {
     const matchSearch = p.title.toLowerCase().includes(searchTerm.toLowerCase()) || p.location.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchCategory = category === 'All' || p.type === category;
+    const matchCategory = category === 'All' || p.type.toLowerCase() === category.toLowerCase();
     return matchSearch && matchCategory;
   });
 
   return (
-    <div className="properties-page" style={{ padding: '3rem 0', minHeight: '100vh' }}>
+    <div className="properties-page page-container" style={{ minHeight: '100vh' }}>
       <div className="container">
+        {/* Breadcrumb */}
+        <nav style={{ marginBottom: '1.5rem', display: 'flex', gap: '1rem', fontSize: '0.8rem', fontWeight: '800', color: 'var(--text-muted)' }}>
+          <Link to="/" style={{ color: 'var(--primary)' }}>HOME</Link>
+          <span style={{ opacity: 0.5 }}>/</span>
+          <span style={{ color: 'var(--text-main)' }}>PROPERTIES</span>
+        </nav>
+
         {/* Header Section */}
         <div style={{ marginBottom: '3rem' }}>
-          <h1 style={{ fontSize: '2.5rem', fontWeight: '800', marginBottom: '0.5rem' }}>Explore Properties</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>Find your perfect home from our curated selection in Addis Ababa.</p>
+          <h1 style={{ fontSize: '3rem', fontWeight: '900', color: '#0f172a', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>Explore Properties</h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>Find your perfect sanctuary from our curated selection in Addis Ababa.</p>
         </div>
 
         {/* Floating Filter Bar */}
         <div className="filter-bar animate-fade-in-up">
           <div style={{ display: 'flex', gap: '1rem', flex: 1 }}>
             <div style={{ position: 'relative', flex: 2 }}>
-              <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }}>🔍</span>
+              <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', opacity: 0.5, fontSize: '0.75rem', fontWeight: '800' }}>SEARCH</span>
               <input 
                 type="text" 
                 className="input-base" 
@@ -98,7 +137,7 @@ const Properties = () => {
         {/* Results Info */}
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2rem', alignItems: 'center' }}>
           <span style={{ fontWeight: '600', color: 'var(--text-muted)' }}>
-            Showing <span style={{ color: 'var(--primary)' }}>{filteredProperties.length}</span> luxury listings
+            {loading ? 'Loading...' : <>Showing <span style={{ color: 'var(--primary)' }}>{filteredProperties.length}</span> listings</>}
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
             Sort by: 
@@ -150,6 +189,25 @@ const Properties = () => {
 
         {/* GRID / LIST VIEW */}
         {viewMode !== 'map' && (
+          <>
+            {loading && (
+              <div style={{ textAlign: 'center', padding: '6rem 0', color: 'var(--text-muted)', fontSize: '1.1rem' }}>
+                Loading properties...
+              </div>
+            )}
+            {error && (
+              <div style={{ textAlign: 'center', padding: '4rem 0', color: '#dc2626', fontWeight: '600' }}>
+                {error}
+                <br />
+                <button onClick={loadProperties} className="btn-primary" style={{ marginTop: '1rem', padding: '0.75rem 2rem' }}>Retry</button>
+              </div>
+            )}
+            {!loading && !error && filteredProperties.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '6rem 0', color: 'var(--text-muted)' }}>
+                <h3 style={{ fontWeight: '700', marginBottom: '0.5rem' }}>No properties found</h3>
+                <p>Try adjusting your search or filters.</p>
+              </div>
+            )}
           <div style={{ 
             display: 'grid', 
             gridTemplateColumns: viewMode === 'grid' ? 'repeat(auto-fill, minmax(350px, 1fr))' : '1fr', 
@@ -158,10 +216,11 @@ const Properties = () => {
             {filteredProperties.map((p, idx) => (
               <Link to={`/properties/${p.id}`} key={p.id} className={`animate-fade-in-up delay-${(idx % 4 + 1) * 100}`}>
                 <div className="property-card" style={{ 
-                  display: viewMode === 'list' ? 'flex' : 'block',
+                  display: viewMode === 'list' ? 'flex' : 'flex',
+                  flexDirection: viewMode === 'list' ? 'row' : 'column',
                   height: viewMode === 'list' ? '280px' : 'auto'
                 }}>
-                  <div style={{ position: 'relative', height: viewMode === 'list' ? '100%' : '260px', width: viewMode === 'list' ? '380px' : '100%', flexShrink: 0 }}>
+                  <div className="property-card-image-wrapper" style={{ position: 'relative', height: viewMode === 'list' ? '100%' : '260px', width: viewMode === 'list' ? '380px' : '100%', flexShrink: 0 }}>
                     <img src={p.img} alt={p.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     <div style={{ position: 'absolute', top: '1.25rem', left: '1.25rem' }}>
                       <span className={`badge ${p.status === 'For Sale' ? 'badge-sale' : 'badge-rent'}`}>
@@ -172,8 +231,8 @@ const Properties = () => {
                       onClick={(e) => toggleFavorite(e, p.id)}
                       style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'white', border: 'none', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.2s' }}
                     >
-                      <span style={{ fontSize: '1.2rem', color: favorites.includes(p.id) ? 'var(--accent)' : '#ccc' }}>
-                        {favorites.includes(p.id) ? '❤️' : '🤍'}
+                      <span style={{ fontSize: '0.65rem', fontWeight: '900', color: favorites.includes(p.id) ? 'var(--accent)' : '#ccc' }}>
+                        {favorites.includes(p.id) ? 'SAVED' : 'SAVE'}
                       </span>
                     </button>
                   </div>
@@ -182,11 +241,11 @@ const Properties = () => {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
                       <div>
                         <h3 style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--text-main)', marginBottom: '0.25rem' }}>{p.title}</h3>
-                        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>📍 {p.location}</p>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', fontWeight: '500' }}>{p.location}</p>
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <p style={{ color: 'var(--primary)', fontWeight: '800', fontSize: '1.25rem' }}>{p.price}</p>
-                        <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>⭐ {p.rating} ({p.reviews})</p>
+                        <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', fontWeight: '600' }}>Rating: {p.rating}</p>
                       </div>
                     </div>
                     
@@ -200,15 +259,16 @@ const Properties = () => {
                       fontWeight: '600',
                       fontSize: '0.9rem'
                     }}>
-                      <span>🛏️ {p.beds} Beds</span>
-                      <span>🛁 {p.baths} Baths</span>
-                      <span>📐 {p.sqft} sqft</span>
+                      <span>{p.beds} BEDS</span>
+                      <span>{p.baths} BATHS</span>
+                      <span>{p.sqft} SQFT</span>
                     </div>
                   </div>
                 </div>
               </Link>
             ))}
           </div>
+          </>
         )}
       </div>
     </div>

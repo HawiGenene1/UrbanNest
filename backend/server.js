@@ -9,12 +9,15 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 import authRoutes from './routes/auth.js';
+import userRoutes from './routes/users.js';
 import propertyRoutes from './routes/properties.js';
 import bookingRoutes from './routes/bookings.js';
 import reviewRoutes from './routes/reviews.js';
 import messageRoutes from './routes/messages.js';
 import maintenanceRoutes from './routes/maintenance.js';
 import paymentRoutes from './routes/payments.js';
+import analyticsRoutes from './routes/analytics.js';
+import auditRoutes from './routes/audit.js';
 
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 
@@ -23,12 +26,15 @@ app.use(express.json());
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
 app.use('/api/properties', propertyRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/maintenance', maintenanceRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/audit', auditRoutes);
 app.get('/', (req, res) => {
   res.send('UrbanNest API is running...');
 });

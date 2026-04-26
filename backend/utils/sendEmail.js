@@ -1,29 +1,26 @@
 import nodemailer from 'nodemailer';
 
 const sendEmail = async (options) => {
-  // Create a transporter
   const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.mailtrap.io',
-    port: process.env.SMTP_PORT || 2525,
+    host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+    port: Number(process.env.EMAIL_PORT) || 587,
+    secure: false,
     auth: {
-      user: process.env.SMTP_EMAIL || 'user',
-      pass: process.env.SMTP_PASSWORD || 'password',
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
     },
   });
 
-  // Define the email options
   const message = {
-    from: `${process.env.FROM_NAME || 'UrbanNest'} <${process.env.FROM_EMAIL || 'noreply@urbannest.com'}>`,
+    from: process.env.EMAIL_FROM || 'UrbanNest <noreply@urbannest.com>',
     to: options.email,
     subject: options.subject,
     text: options.message,
-    html: options.html, // Support for HTML formatting if provided
+    html: options.html,
   };
 
-  // Send the email
   const info = await transporter.sendMail(message);
-
-  console.log('Message sent: %s', info.messageId);
+  console.log('Email sent:', info.messageId);
 };
 
 export default sendEmail;

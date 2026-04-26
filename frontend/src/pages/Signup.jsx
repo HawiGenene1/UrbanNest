@@ -1,14 +1,30 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { registerUser } from '../services/api';
 
 const Signup = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('user');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const submitHandler = (e) => {
+  const submitHandler = async (e) => {
     e.preventDefault();
-    console.log('Signup attempt', { name, email, password });
+    setError('');
+    setLoading(true);
+    try {
+      const data = await registerUser(name, email, password, role);
+      localStorage.setItem('userInfo', JSON.stringify(data));
+      navigate('/dashboard');
+      window.location.reload();
+    } catch (err) {
+      setError(err.message || 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -39,6 +55,12 @@ const Signup = () => {
           <h2 style={{ fontSize: '2rem', fontWeight: '900', color: 'var(--text-main)', marginBottom: '0.5rem' }}>Join UrbanNest</h2>
           <p style={{ color: 'var(--text-muted)', fontWeight: '500' }}>Create an account to start your property journey</p>
         </div>
+
+        {error && (
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', marginBottom: '1rem', fontWeight: '600', fontSize: '0.9rem' }}>
+            {error}
+          </div>
+        )}
 
         <form onSubmit={submitHandler} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div className="animate-fade-in-up delay-100">
@@ -80,9 +102,23 @@ const Signup = () => {
               required 
             />
           </div>
+          <div className="animate-fade-in-up delay-400">
+            <label htmlFor="role" style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '700', fontSize: '0.875rem', color: 'var(--text-main)' }}>I AM A</label>
+            <select
+              id="role"
+              className="input-base"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              style={{ border: '1px solid #e2e8f0', background: '#f8fafc' }}
+            >
+              <option value="user">Tenant / Buyer</option>
+              <option value="owner">Property Owner</option>
+              <option value="agent">Agent</option>
+            </select>
+          </div>
           
-          <button type="submit" className="btn-primary animate-fade-in-up delay-400" style={{ padding: '1rem', fontSize: '1rem', fontWeight: '700', width: '100%', marginTop: '0.75rem' }}>
-            Create Account
+          <button type="submit" className="btn-primary animate-fade-in-up delay-400" style={{ padding: '1rem', fontSize: '1rem', fontWeight: '700', width: '100%', marginTop: '0.75rem' }} disabled={loading}>
+            {loading ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
 

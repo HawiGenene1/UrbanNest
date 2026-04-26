@@ -14,7 +14,7 @@ const MapSearch = () => {
   });
 
   return (
-    <div style={{ position: 'relative', height: 'calc(100vh - 72px)', background: '#e2e8f0', overflow: 'hidden' }}>
+    <div style={{ position: 'relative', height: 'calc(100vh - 84px)', minHeight: '600px', background: '#e2e8f0', overflow: 'hidden' }}>
       
       {/* Map Engine Layer (Placeholder) */}
       <div style={{ 
@@ -43,10 +43,18 @@ const MapSearch = () => {
       </div>
 
       {/* Floating Header Controls */}
-      <div style={{ position: 'absolute', top: '2rem', left: '50%', transform: 'translateX(-50%)', width: '90%', maxWidth: '900px', zIndex: 10 }}>
-        <div className="glass" style={{ padding: '0.75rem', borderRadius: 'var(--radius-xl)', display: 'flex', gap: '0.75rem', boxShadow: '0 20px 40px rgba(0,0,0,0.1)' }}>
+      <div style={{ position: 'absolute', top: '1.25rem', left: '2rem', zIndex: 30 }}>
+         <nav style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', fontSize: '0.75rem', fontWeight: '800', background: 'rgba(255,255,255,0.9)', padding: '0.5rem 1rem', borderRadius: '1rem', border: '1px solid var(--border-color)' }}>
+            <Link to="/" style={{ color: 'var(--primary)', textDecoration: 'none' }}>HOME</Link>
+            <span style={{ color: 'var(--text-muted)' }}>/</span>
+            <span style={{ color: 'var(--text-muted)' }}>MAP SEARCH</span>
+         </nav>
+      </div>
+
+      <div style={{ position: 'absolute', top: '5.5rem', left: '50%', transform: 'translateX(-50%)', width: '90%', maxWidth: '900px', zIndex: 40 }}>
+        <div className="glass" style={{ padding: '0.75rem', borderRadius: 'var(--radius-xl)', display: 'flex', gap: '0.75rem', boxShadow: '0 20px 40px rgba(0,0,0,0.15)', background: 'white' }}>
           <div style={{ flex: 1, position: 'relative' }}>
-             <span style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }}>🔍</span>
+             <span style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', opacity: 0.5, fontSize: '0.7rem', fontWeight: '900' }}>SEARCH</span>
              <input type="text" className="input-base" placeholder="Search districts, neighborhoods, or specific addresses..." style={{ paddingLeft: '3rem', border: 'none', background: '#f8fafc', fontWeight: '600' }} />
           </div>
           <select className="input-base" style={{ width: '180px', border: 'none', background: '#f8fafc', fontWeight: '600' }}>
@@ -59,7 +67,7 @@ const MapSearch = () => {
       </div>
 
       {/* Bottom Floating Card (Active Detail) */}
-      <div className="animate-fade-in-up" style={{ position: 'absolute', bottom: '2rem', left: '2rem', zIndex: 10 }}>
+      <div className="animate-fade-in-up" style={{ position: 'absolute', bottom: '2rem', left: '2rem', zIndex: 50 }}>
         <div className="glass" style={{ 
           width: '380px', 
           padding: '1.25rem', 
@@ -68,10 +76,10 @@ const MapSearch = () => {
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
           border: '1px solid rgba(255,255,255,0.8)'
         }}>
-          <div style={{ position: 'relative' }}>
-            <img src={activeProperty.img} alt="Property" style={{ width: '100%', height: '220px', objectFit: 'cover', borderRadius: 'var(--radius-xl)' }} />
+          <div className="property-card-image-wrapper" style={{ height: '220px', borderRadius: 'var(--radius-xl)' }}>
+            <img src={activeProperty.img} alt="Property" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             <div style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'white', padding: '0.5rem 1rem', borderRadius: '2rem', fontWeight: '800', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-               ⭐ {activeProperty.rating}
+               RATING: {activeProperty.rating}
             </div>
           </div>
           
@@ -80,14 +88,14 @@ const MapSearch = () => {
               <h4 style={{ fontSize: '1.5rem', fontWeight: '900', color: '#0f172a', margin: 0 }}>{activeProperty.title}</h4>
               <p style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>{activeProperty.price}</p>
             </div>
-            <p style={{ color: '#64748b', fontSize: '0.95rem', marginBottom: '1.25rem', fontWeight: '500' }}>📍 {activeProperty.location}</p>
+            <p style={{ color: '#64748b', fontSize: '0.95rem', marginBottom: '1.25rem', fontWeight: '500' }}>{activeProperty.location}</p>
             
             <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '1.5rem', borderTop: '1px solid #f1f5f9', paddingTop: '1.25rem' }}>
                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: '700' }}>
-                 <span>🛏️</span> {activeProperty.beds} Beds
+                 {activeProperty.beds} BEDS
                </div>
                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: '700' }}>
-                 <span>🛁</span> {activeProperty.baths} Baths
+                 {activeProperty.baths} BATHS
                </div>
             </div>
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createBooking, processPayment } from '../services/api';
 
 const BookingModal = ({ property, onClose, onComplete }) => {
   const [step, setStep] = useState(1);
@@ -27,13 +28,35 @@ const BookingModal = ({ property, onClose, onComplete }) => {
     setStep(2);
   };
 
-  const handleSubmit = (e) => {
+  const [submitError, setSubmitError] = useState('');
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const submitBtn = e.target.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.innerText = 'Processing...';
-    setTimeout(() => {
-      onComplete(formData);
-    }, 1200);
+    setSubmitError('');
+    try {
+      const booking = await createBooking({
+        propertyId: property._id,
+        type: property.statusLabel === 'Rent' ? 'reservation' : 'viewing',
+        date: formData.date,
+        timeSlot: formData.time,
+        notes: formData.purpose,
+        leaseStartDate: formData.moveInDate || undefined,
+      });
+      // Process payment after booking
+      await processPayment({
+        propertyId: property._id,
+        bookingId: booking._id,
+        amount: property.price,
+        type: property.statusLabel === 'Rent' ? 'deposit' : 'full_payment',
+        paymentMethod: formData.paymentMethod,
+      });
+      onComplete(booking);
+    } catch (err) {
+      setSubmitError(err.message || 'Submission failed. Please try again.');
+      if (submitBtn) submitBtn.innerText = 'Initialize Secure Transaction';
+    }
   };
 
   return (
@@ -107,7 +130,7 @@ const BookingModal = ({ property, onClose, onComplete }) => {
             <img src={property.images[0]} alt="Prop" style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: 'var(--radius-lg)' }} />
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <h3 style={{ fontSize: '1.25rem', fontWeight: '800', margin: '0 0 0.25rem 0', color: '#0f172a' }}>{property.title}</h3>
-              <p style={{ margin: 0, color: '#64748b', fontSize: '0.95rem', fontWeight: '500' }}>📍 {property.location}</p>
+              <p style={{ margin: 0, color: '#64748b', fontSize: '0.95rem', fontWeight: '500' }}>{property.location}</p>
               <div style={{ fontWeight: '900', color: 'var(--primary)', marginTop: '0.75rem', fontSize: '1.1rem' }}>
                 ${property.price.toLocaleString()}
                 <span style={{ fontSize: '0.85rem', fontWeight: '600', opacity: 0.7 }}>{property.status === 'Rent' ? '/month' : ' (Est. Price)'}</span>
@@ -191,14 +214,14 @@ const BookingModal = ({ property, onClose, onComplete }) => {
               <div style={{ padding: '2rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 'var(--radius-2xl)', marginBottom: '2.5rem' }}>
                 <h4 style={{ fontSize: '0.9rem', marginBottom: '1.5rem', fontWeight: '900', color: '#0f172a', display: 'flex', justifyContent: 'space-between' }}>
                   CHOOSE PAYMENT GATEWAY
-                  <span style={{ fontSize: '0.7rem', color: '#10b981' }}>🛡️ SSL ENCRYPTED</span>
+                  <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: '900' }}>SECURE SSL ENCRYPTED</span>
                 </h4>
                 
                 <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
                   {[
-                    { id: 'card', name: 'CREDIT CARD', icon: '💳' },
-                    { id: 'telebirr', name: 'TELEBIRR', icon: '📱' },
-                    { id: 'chapa', name: 'CHAPA', icon: '💰' }
+                    { id: 'card', name: 'CREDIT CARD' },
+                    { id: 'telebirr', name: 'TELEBIRR' },
+                    { id: 'chapa', name: 'CHAPA' }
                   ].map(method => (
                     <label key={method.id} style={{ 
                       flex: 1, 
@@ -211,7 +234,7 @@ const BookingModal = ({ property, onClose, onComplete }) => {
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
                     }}>
                       <input type="radio" name="paymentMethod" value={method.id} checked={formData.paymentMethod === method.id} onChange={handleChange} style={{ display: 'none' }} />
-                      <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>{method.icon}</div>
+                      <div style={{ fontSize: '0.8rem', fontWeight: '900', color: formData.paymentMethod === method.id ? 'var(--primary)' : '#94a3b8', marginBottom: '0.5rem' }}>SELECT</div>
                       <span style={{ fontWeight: '800', fontSize: '0.75rem', color: formData.paymentMethod === method.id ? 'var(--primary)' : '#64748b' }}>{method.name}</span>
                     </label>
                   ))}
@@ -243,9 +266,12 @@ const BookingModal = ({ property, onClose, onComplete }) => {
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
                 <button type="button" onClick={() => setStep(1)} style={{ background: 'none', border: 'none', color: '#94a3b8', fontWeight: '700', fontSize: '0.95rem', cursor: 'pointer' }}>&larr; Back to Logistics</button>
-                <button type="submit" className="btn-primary" style={{ padding: '1.25rem 3rem', fontSize: '1.05rem' }}>
-                  Initialize Secure Transaction 🛡️
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
+                  {submitError && <p style={{ color: '#dc2626', fontSize: '0.8rem', fontWeight: '600' }}>{submitError}</p>}
+                  <button type="submit" className="btn-primary" style={{ padding: '1.25rem 3rem', fontSize: '1.05rem' }}>
+                    Initialize Secure Transaction
+                  </button>
+                </div>
               </div>
             </form>
           )}

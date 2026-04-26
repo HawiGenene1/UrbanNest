@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 const Documents = () => {
   const documents = [
@@ -10,8 +11,13 @@ const Documents = () => {
   return (
     <div className="animate-fade-in-up" style={{ minHeight: '90vh', background: '#f8fafc', paddingBottom: '6rem' }}>
       {/* Header Section */}
-      <div style={{ background: '#0f172a', padding: '6rem 0 10rem', color: 'white' }}>
+      <div style={{ background: '#0f172a', padding: '4rem 0 10rem', color: 'white' }}>
         <div className="container">
+          <nav style={{ marginBottom: '2rem', display: 'flex', gap: '0.5rem', fontSize: '0.85rem', fontWeight: '700', opacity: 0.8 }}>
+            <Link to="/" style={{ color: 'var(--primary)', textDecoration: 'none' }}>HOME</Link>
+            <span style={{ color: 'white' }}>/</span>
+            <span style={{ color: 'white' }}>DOCUMENTS</span>
+          </nav>
           <span style={{ color: 'var(--primary)', fontWeight: '800', letterSpacing: '2px', textTransform: 'uppercase', fontSize: '0.8rem' }}>MANAGEMENT CONSOLE</span>
           <h1 style={{ fontSize: '3.5rem', fontWeight: '900', marginTop: '1rem', marginBottom: '1.5rem', letterSpacing: '-1.5px' }}>Document <span style={{ color: 'var(--primary)' }}>Safe</span></h1>
           <p style={{ fontSize: '1.2rem', opacity: 0.7, maxWidth: '600px', lineHeight: '1.6' }}>
@@ -42,15 +48,15 @@ const Documents = () => {
               cursor: 'pointer',
               transition: 'all 0.3s ease',
               backgroundColor: '#f8fafc'
-            }} onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--primary)'} onMouseOut={(e) => e.currentTarget.style.borderColor = '#e2e8f0'}>
-              <div style={{ fontSize: '3rem', marginBottom: '1.5rem', opacity: 0.3 }}>📂</div>
+            }}>
+              <div style={{ fontSize: '0.75rem', fontWeight: '900', color: 'var(--primary)', marginBottom: '1.5rem', opacity: 0.5 }}>VAULT ACCESS</div>
               <p style={{ fontWeight: '700', marginBottom: '0.5rem', color: '#475569' }}>Drag and Drop Files</p>
               <p style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '2rem' }}>Support for PDF, DOCX, JPG (Max 50MB)</p>
               <button className="btn-primary" style={{ width: '100%', borderRadius: 'var(--radius-lg)' }}>Select from Local Storage</button>
             </div>
             
             <div style={{ marginTop: '2rem', padding: '1.5rem', borderRadius: 'var(--radius-lg)', background: 'rgba(99, 102, 241, 0.05)', border: '1px solid rgba(99, 102, 241, 0.1)' }}>
-               <h4 style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--primary)', marginBottom: '0.5rem' }}>🔐 End-to-End Encrypted</h4>
+               <h4 style={{ fontSize: '0.9rem', fontWeight: '800', color: 'var(--primary)', marginBottom: '0.5rem' }}>End-to-End Encrypted</h4>
                <p style={{ fontSize: '0.8rem', color: '#64748b', lineHeight: '1.5' }}>All documents are hashed and stored in our secure private enclave. We never read your data.</p>
             </div>
           </div>
@@ -102,7 +108,7 @@ const Documents = () => {
                 </div>
 
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', cursor: 'pointer' }}>👁️</button>
+                  <button style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', cursor: 'pointer', fontWeight: '900', fontSize: '0.7rem' }}>VIEW</button>
                   <button style={{ height: '48px', padding: '0 1.5rem', borderRadius: '12px', background: '#f8fafc', border: '1px solid #e2e8f0', fontWeight: '700', cursor: 'pointer' }}>Download</button>
                 </div>
               </div>

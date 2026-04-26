@@ -36,6 +36,7 @@ const Footer = () => {
         <div>
           <h3 style={{ fontSize: '0.875rem', color: 'white', fontWeight: '800', textTransform: 'uppercase', marginBottom: '2rem', letterSpacing: '2px' }}>Directory</h3>
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            <li><Link to="/" style={{ color: 'inherit', fontWeight: '500', transition: 'color 0.2s' }} onMouseOver={(e) => e.target.style.color = 'white'} onMouseOut={(e) => e.target.style.color = '#94a3b8'}>Home</Link></li>
             <li><Link to="/properties" style={{ color: 'inherit', fontWeight: '500', transition: 'color 0.2s' }} onMouseOver={(e) => e.target.style.color = 'white'} onMouseOut={(e) => e.target.style.color = '#94a3b8'}>Marketplace</Link></li>
             <li><Link to="/properties?type=rent" style={{ color: 'inherit', fontWeight: '500', transition: 'color 0.2s' }} onMouseOver={(e) => e.target.style.color = 'white'} onMouseOut={(e) => e.target.style.color = '#94a3b8'}>Rentals</Link></li>
             <li><Link to="/properties?type=sale" style={{ color: 'inherit', fontWeight: '500', transition: 'color 0.2s' }} onMouseOver={(e) => e.target.style.color = 'white'} onMouseOut={(e) => e.target.style.color = '#94a3b8'}>Sales</Link></li>
