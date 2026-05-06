@@ -35,3 +35,34 @@ export const getPropertyMaintenance = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    Get my maintenance requests
+// @route   GET /api/maintenance/my
+// @access  Private
+export const getMyMaintenanceRequests = async (req, res) => {
+  try {
+    const requests = await MaintenanceRequest.find({ tenant: req.user._id })
+      .populate('property', 'title location');
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get maintenance requests for an owner's properties
+// @route   GET /api/maintenance/owner
+// @access  Private/Owner
+export const getOwnerMaintenanceRequests = async (req, res) => {
+  try {
+    const Property = (await import('../models/Property.js')).default;
+    const ownerProperties = await Property.find({ owner: req.user._id });
+    const propertyIds = ownerProperties.map(p => p._id);
+    
+    const requests = await MaintenanceRequest.find({ property: { $in: propertyIds } })
+      .populate('tenant', 'name')
+      .populate('property', 'title');
+    res.json(requests);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

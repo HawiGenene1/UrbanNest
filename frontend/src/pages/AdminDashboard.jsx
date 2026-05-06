@@ -132,7 +132,7 @@ const AdminDashboard = () => {
       </aside>
 
       {/* Main Control Canvas */}
-      <main style={{ flex: 1, padding: '3rem 4rem', overflowY: 'auto' }}>
+      <main style={{ flex: 1, padding: 'var(--gap-xl) var(--gap-2xl)', overflowY: 'auto' }}>
         
         <header style={{ marginBottom: '3rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -156,7 +156,7 @@ const AdminDashboard = () => {
               <div style={{ textAlign: 'center', padding: '4rem', color: '#64748b' }}>Loading stats...</div>
             ) : (
               <>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 'var(--gap-md)', marginBottom: 'var(--gap-lg)' }}>
                   {[
                     { label: 'TOTAL REVENUE', value: `ETB ${(stats.totalRevenue || 0).toLocaleString()}`, color: 'var(--primary)' },
                     { label: 'TOTAL USERS', value: stats.totalUsers || 0, color: '#6366f1' },
@@ -171,7 +171,7 @@ const AdminDashboard = () => {
                   ))}
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: '2rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: 'var(--gap-lg)' }}>
                   <div className="glass" style={{ padding: '2rem', background: 'white', borderRadius: 'var(--radius-xl)', border: '1px solid #e2e8f0' }}>
                     <h3 style={{ margin: '0 0 1.5rem 0', fontWeight: '900', fontSize: '1.1rem' }}>Revenue Trend</h3>
                     <div style={{ height: '300px' }}>

@@ -84,3 +84,17 @@ export const updateBookingStatus = async (req, res) => {
     res.status(400).json({ message: error.message });
   }
 };
+
+// @desc    Get bookings for an agent
+// @route   GET /api/bookings/agent
+// @access  Private/Agent
+export const getAgentBookings = async (req, res) => {
+  try {
+    const bookings = await Booking.find({ agent: req.user._id })
+      .populate('property', 'title location')
+      .populate('user', 'name email');
+    res.json(bookings);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

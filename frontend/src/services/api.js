@@ -31,6 +31,27 @@ export const registerUser = (name, email, password, role) =>
     body: JSON.stringify({ name, email, password, role }),
   }).then(handleResponse);
 
+export const forgotPassword = (email) =>
+  fetch(`${BASE_URL}/auth/forgotpassword`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  }).then(handleResponse);
+
+export const resetPassword = (token, password) =>
+  fetch(`${BASE_URL}/auth/resetpassword/${token}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  }).then(handleResponse);
+
+export const verifyOTP = (email, otp) =>
+  fetch(`${BASE_URL}/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp }),
+  }).then(handleResponse);
+
 // ─── PROPERTIES ──────────────────────────────────────────────────────────────
 export const fetchProperties = (params = '') =>
   fetch(`${BASE_URL}/properties?${params}`).then(handleResponse);
@@ -78,6 +99,9 @@ export const createBooking = (data) =>
 
 export const fetchMyBookings = () =>
   fetch(`${BASE_URL}/bookings/mybookings`, { headers: authHeaders() }).then(handleResponse);
+
+export const fetchAgentBookings = () =>
+  fetch(`${BASE_URL}/bookings/agent`, { headers: authHeaders() }).then(handleResponse);
 
 export const updateBookingStatus = (id, status) =>
   fetch(`${BASE_URL}/bookings/${id}/status`, {
@@ -127,22 +151,30 @@ export const createMaintenanceRequest = (data) =>
     body: JSON.stringify(data),
   }).then(handleResponse);
 
+export const fetchMyMaintenance = () =>
+  fetch(`${BASE_URL}/maintenance/my`, { headers: authHeaders() }).then(handleResponse);
+
+export const fetchOwnerMaintenance = () =>
+  fetch(`${BASE_URL}/maintenance/owner`, { headers: authHeaders() }).then(handleResponse);
+
 export const fetchPropertyMaintenance = (propertyId) =>
   fetch(`${BASE_URL}/maintenance/property/${propertyId}`, { headers: authHeaders() }).then(handleResponse);
 
-// ─── ANALYTICS ───────────────────────────────────────────────────────────────
-export const fetchAdminStats = () =>
-  fetch(`${BASE_URL}/analytics/admin`, { headers: authHeaders() }).then(handleResponse);
-
-export const fetchOwnerStats = () =>
-  fetch(`${BASE_URL}/analytics/owner`, { headers: authHeaders() }).then(handleResponse);
-
-export const fetchAgentStats = () =>
-  fetch(`${BASE_URL}/analytics/agent`, { headers: authHeaders() }).then(handleResponse);
-
-// ─── USERS (Admin) ───────────────────────────────────────────────────────────
+// ─── USERS (Admin & Me) ───────────────────────────────────────────────────────────
 export const fetchUsers = () =>
   fetch(`${BASE_URL}/users`, { headers: authHeaders() }).then(handleResponse);
+
+export const fetchMyFavorites = () =>
+  fetch(`${BASE_URL}/users/favorites`, { headers: authHeaders() }).then(handleResponse);
+
+export const toggleFavorite = (propertyId) =>
+  fetch(`${BASE_URL}/users/favorites/${propertyId}`, {
+    method: 'POST',
+    headers: authHeaders(),
+  }).then(handleResponse);
+
+export const fetchMyDocuments = () =>
+  fetch(`${BASE_URL}/users/documents`, { headers: authHeaders() }).then(handleResponse);
 
 export const updateUser = (id, data) =>
   fetch(`${BASE_URL}/users/${id}`, {
@@ -156,6 +188,16 @@ export const deleteUser = (id) =>
     method: 'DELETE',
     headers: authHeaders(),
   }).then(handleResponse);
+
+// ─── ANALYTICS ───────────────────────────────────────────────────────────────
+export const fetchAdminStats = () =>
+  fetch(`${BASE_URL}/analytics/admin`, { headers: authHeaders() }).then(handleResponse);
+
+export const fetchOwnerStats = () =>
+  fetch(`${BASE_URL}/analytics/owner`, { headers: authHeaders() }).then(handleResponse);
+
+export const fetchAgentStats = () =>
+  fetch(`${BASE_URL}/analytics/agent`, { headers: authHeaders() }).then(handleResponse);
 
 // ─── AUDIT LOGS ──────────────────────────────────────────────────────────────
 export const fetchAuditLogs = () =>

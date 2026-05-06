@@ -8,8 +8,19 @@ const userSchema = new mongoose.Schema({
   role: { type: String, enum: ['user', 'owner', 'agent', 'admin'], default: 'user' },
   bio: { type: String, default: '' },
   avatar: { type: String, default: '' },
+  favorites: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Property' }],
+  documents: [{
+    name: { type: String, required: true },
+    url: { type: String, required: true },
+    type: { type: String, enum: ['Lease', 'Identity', 'Payment', 'Other'], default: 'Other' },
+    createdAt: { type: Date, default: Date.now }
+  }],
+  isSuspended: { type: Boolean, default: false },
   resetPasswordToken: String,
   resetPasswordExpire: Date,
+  isVerified: { type: Boolean, default: false },
+  otp: String,
+  otpExpire: Date,
 }, {
   timestamps: true
 });

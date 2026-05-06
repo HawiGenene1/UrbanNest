@@ -40,7 +40,7 @@ export const updateUser = async (req, res) => {
       user.name = req.body.name || user.name;
       user.email = req.body.email || user.email;
       user.role = req.body.role || user.role;
-      // You could add fields like isSuspended here if you expand the model
+      user.isSuspended = req.body.isSuspended !== undefined ? req.body.isSuspended : user.isSuspended;
 
       const updatedUser = await user.save();
 
@@ -49,6 +49,7 @@ export const updateUser = async (req, res) => {
         name: updatedUser.name,
         email: updatedUser.email,
         role: updatedUser.role,
+        isSuspended: updatedUser.isSuspended
       });
     } else {
       res.status(404).json({ message: 'User not found' });
@@ -74,6 +75,51 @@ export const deleteUser = async (req, res) => {
     } else {
       res.status(404).json({ message: 'User not found' });
     }
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Toggle favorite property
+// @route   POST /api/users/favorites/:propertyId
+// @access  Private
+export const toggleFavorite = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    const propertyId = req.params.propertyId;
+
+    if (user.favorites.includes(propertyId)) {
+      user.favorites = user.favorites.filter(id => id.toString() !== propertyId);
+    } else {
+      user.favorites.push(propertyId);
+    }
+
+    await user.save();
+    res.json(user.favorites);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get favorites
+// @route   GET /api/users/favorites
+// @access  Private
+export const getFavorites = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).populate('favorites');
+    res.json(user.favorites);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get my documents
+// @route   GET /api/users/documents
+// @access  Private
+export const getMyDocuments = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    res.json(user.documents || []);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

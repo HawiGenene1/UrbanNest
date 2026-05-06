@@ -1,142 +1,142 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useJsApiLoader, GoogleMap, MarkerF, OverlayView } from '@react-google-maps/api';
+import { fetchProperties } from '../services/api';
+
+const MAP_CENTER = { lat: 40.7128, lng: -74.0060 }; // Manhattan Center
 
 const MapSearch = () => {
-  const [activeProperty, setActiveProperty] = useState({
-    id: '3',
-    title: 'Paramount Palace',
-    location: 'Bole, Addis Ababa',
-    price: '$1,250,000',
-    img: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=600',
-    rating: 4.9,
-    beds: 5,
-    baths: 4
+  const navigate = useNavigate();
+  const [properties, setProperties] = useState([]);
+  const [filteredProperties, setFilteredProperties] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeProperty, setActiveProperty] = useState(null);
+
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ''
   });
 
+  useEffect(() => {
+    const loadProperties = async () => {
+      try {
+        const data = await fetchProperties();
+        const normalized = data.map(p => ({
+          id: p._id,
+          title: p.title,
+          location: p.location?.address || 'Manhattan, NY',
+          price: `$${Number(p.price).toLocaleString()}`,
+          priceShort: `$${(Number(p.price) / 1000000).toFixed(1)}M`,
+          img: p.media?.photos?.[0] || 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=600',
+          beds: p.features?.bedrooms || 3,
+          baths: p.features?.bathrooms || 2,
+          lat: p.location?.coordinates?.lat || 40.7128 + (Math.random() - 0.5) * 0.05,
+          lng: p.location?.coordinates?.lng || -74.0060 + (Math.random() - 0.5) * 0.05,
+        }));
+        setProperties(normalized);
+        setFilteredProperties(normalized);
+        if (normalized.length > 0) setActiveProperty(normalized[0]);
+      } catch (err) {
+        console.error('Failed to load map properties:', err);
+      }
+    };
+    loadProperties();
+  }, []);
+
   return (
-    <div style={{ position: 'relative', height: 'calc(100vh - 84px)', minHeight: '600px', background: '#e2e8f0', overflow: 'hidden' }}>
+    <div style={{ position: 'relative', height: 'calc(100vh - 80px)', background: '#f8fafc', overflow: 'hidden' }}>
       
-      {/* Map Engine Layer (Placeholder) */}
-      <div style={{ 
-        position: 'absolute', 
-        inset: 0, 
-        backgroundImage: 'url("https://api.mapbox.com/styles/v1/mapbox/light-v10/static/38.7636,9.0054,12,0/1200x800?access_token=YOUR_TOKEN")', // Mock static map
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        filter: 'contrast(1.05) brightness(0.95)'
-      }}>
-        {/* Animated Pulsing Markers */}
-        <div style={{ position: 'absolute', top: '40%', left: '30%' }}>
-           <div className="marker-pulse" style={{ width: '20px', height: '20px', background: 'var(--primary)', borderRadius: '50%', border: '3px solid white', boxShadow: 'var(--shadow-lg)' }}></div>
-        </div>
-        <div style={{ position: 'absolute', top: '60%', left: '55%' }}>
-           <div className="marker-pulse" style={{ width: '20px', height: '20px', background: 'var(--primary)', borderRadius: '50%', border: '3px solid white', boxShadow: 'var(--shadow-lg)' }}></div>
-        </div>
-        
-        <div style={{ textAlign: 'center', background: 'rgba(255,255,255,0.8)', padding: '1rem 2rem', borderRadius: 'var(--radius-lg)', backdropFilter: 'blur(8px)' }}>
-           <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '800' }}>MAP ENGINE INITIALIZING</h3>
-           <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>Connected to Global Sat-Link</p>
-        </div>
-      </div>
-
-      {/* Floating Header Controls */}
-      <div style={{ position: 'absolute', top: '1.25rem', left: '2rem', zIndex: 30 }}>
-         <nav style={{ marginBottom: '1rem', display: 'flex', gap: '0.5rem', fontSize: '0.75rem', fontWeight: '800', background: 'rgba(255,255,255,0.9)', padding: '0.5rem 1rem', borderRadius: '1rem', border: '1px solid var(--border-color)' }}>
-            <Link to="/" style={{ color: 'var(--primary)', textDecoration: 'none' }}>HOME</Link>
-            <span style={{ color: 'var(--text-muted)' }}>/</span>
-            <span style={{ color: 'var(--text-muted)' }}>MAP SEARCH</span>
-         </nav>
-      </div>
-
-      <div style={{ position: 'absolute', top: '5.5rem', left: '50%', transform: 'translateX(-50%)', width: '90%', maxWidth: '900px', zIndex: 40 }}>
-        <div className="glass" style={{ padding: '0.75rem', borderRadius: 'var(--radius-xl)', display: 'flex', gap: '0.75rem', boxShadow: '0 20px 40px rgba(0,0,0,0.15)', background: 'white' }}>
-          <div style={{ flex: 1, position: 'relative' }}>
-             <span style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', opacity: 0.5, fontSize: '0.7rem', fontWeight: '900' }}>SEARCH</span>
-             <input type="text" className="input-base" placeholder="Search districts, neighborhoods, or specific addresses..." style={{ paddingLeft: '3rem', border: 'none', background: '#f8fafc', fontWeight: '600' }} />
+      {/* 1. Map Layer */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
+        {!isLoaded ? (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', background: '#f1f5f9' }}>
+            <div className="animate-pulse" style={{ fontWeight: '800', color: '#64748b' }}>Loading Map...</div>
           </div>
-          <select className="input-base" style={{ width: '180px', border: 'none', background: '#f8fafc', fontWeight: '600' }}>
-            <option>All Prices</option>
-            <option>$100k - $500k</option>
-            <option>$500k+</option>
-          </select>
-          <button className="btn-primary" style={{ padding: '0 2rem', borderRadius: 'var(--radius-lg)' }}>Filter Results</button>
-        </div>
+        ) : (
+          <GoogleMap
+            mapContainerStyle={{ width: '100%', height: '100%' }}
+            center={MAP_CENTER}
+            zoom={13}
+            options={{ 
+               disableDefaultUI: true, 
+               zoomControl: false,
+               styles: [
+                  { "featureType": "water", "elementType": "geometry", "stylers": [{ "color": "#e9e9e9" }, { "lightness": 17 }] },
+                  { "featureType": "landscape", "elementType": "geometry", "stylers": [{ "color": "#f5f5f5" }, { "lightness": 20 }] },
+                  { "featureType": "road.highway", "elementType": "geometry.fill", "stylers": [{ "color": "#ffffff" }, { "lightness": 17 }] },
+                  { "featureType": "poi", "elementType": "geometry", "stylers": [{ "color": "#f5f5f5" }, { "lightness": 21 }] },
+                  { "featureType": "administrative", "elementType": "geometry.fill", "stylers": [{ "color": "#fefefe" }, { "lightness": 20 }] },
+               ]
+            }}
+          >
+            {filteredProperties.map((p) => (
+              <OverlayView
+                key={p.id}
+                position={{ lat: p.lat, lng: p.lng }}
+                mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
+              >
+                <div 
+                  onClick={() => setActiveProperty(p)}
+                  className={`map-price-badge ${activeProperty?.id === p.id ? 'active' : ''}`}
+                  style={{ transform: 'translate(-50%, -100%)', cursor: 'pointer' }}
+                >
+                  {p.priceShort}
+                </div>
+              </OverlayView>
+            ))}
+          </GoogleMap>
+        )}
       </div>
 
-      {/* Bottom Floating Card (Active Detail) */}
-      <div className="animate-fade-in-up" style={{ position: 'absolute', bottom: '2rem', left: '2rem', zIndex: 50 }}>
-        <div className="glass" style={{ 
-          width: '380px', 
-          padding: '1.25rem', 
-          borderRadius: 'var(--radius-2xl)', 
-          background: 'white',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-          border: '1px solid rgba(255,255,255,0.8)'
-        }}>
-          <div className="property-card-image-wrapper" style={{ height: '220px', borderRadius: 'var(--radius-xl)' }}>
-            <img src={activeProperty.img} alt="Property" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            <div style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'white', padding: '0.5rem 1rem', borderRadius: '2rem', fontWeight: '800', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-               RATING: {activeProperty.rating}
+      {/* 2. Top Controls Overlay */}
+      <div style={{ position: 'absolute', top: 'var(--gap-md)', left: 'var(--gap-md)', right: 'var(--gap-md)', zIndex: 30, display: 'flex', gap: 'var(--gap-sm)' }}>
+        <div className="map-search-bar" style={{ flex: 1 }}>
+          <svg width="20" height="20" fill="none" stroke="#64748b" viewBox="0 0 24 24" style={{ marginRight: '0.75rem' }}><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          <input 
+            type="text" 
+            placeholder="Search Manhattan, NY" 
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', fontWeight: '700', fontSize: '1rem', color: '#0f172a' }}
+          />
+        </div>
+        <button className="map-filter-btn">
+          <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+        </button>
+      </div>
+
+      {/* 3. Horizontal Property Scroller */}
+      <div style={{ position: 'absolute', bottom: 'var(--gap-md)', left: 0, right: 0, zIndex: 40, display: 'flex', gap: 'var(--gap-sm)', overflowX: 'auto', padding: '0 var(--gap-md) 1rem' }} className="no-scrollbar">
+        {filteredProperties.map((p) => (
+          <div key={p.id} onClick={() => setActiveProperty(p)} className="map-preview-card" style={{ border: activeProperty?.id === p.id ? '2px solid #059669' : '1px solid #f1f5f9' }}>
+            <div className="map-preview-img-container">
+              <img src={p.img} alt="Property" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <div className="map-preview-tag">NEW</div>
+            </div>
+            <div className="map-preview-info">
+              <div>
+                <h4 style={{ margin: 0, fontWeight: '900', color: '#0f172a', fontSize: '1.05rem', lineHeight: '1.2' }}>{p.title}</h4>
+                <p style={{ margin: '0.3rem 0', fontSize: '0.85rem', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                   <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                   {p.location}
+                </p>
+              </div>
+              <div style={{ marginTop: 'auto' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                   <span style={{ fontWeight: '900', color: '#0f172a', fontSize: '1.35rem', letterSpacing: '-0.02em' }}>{p.price}</span>
+                   <div className="map-preview-features">
+                      <span><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg> {p.beds}</span>
+                      <span><svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> {p.baths}</span>
+                   </div>
+                </div>
+              </div>
             </div>
           </div>
-          
-          <div style={{ padding: '1rem 0.5rem 0.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <h4 style={{ fontSize: '1.5rem', fontWeight: '900', color: '#0f172a', margin: 0 }}>{activeProperty.title}</h4>
-              <p style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>{activeProperty.price}</p>
-            </div>
-            <p style={{ color: '#64748b', fontSize: '0.95rem', marginBottom: '1.25rem', fontWeight: '500' }}>{activeProperty.location}</p>
-            
-            <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '1.5rem', borderTop: '1px solid #f1f5f9', paddingTop: '1.25rem' }}>
-               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: '700' }}>
-                 {activeProperty.beds} BEDS
-               </div>
-               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: '700' }}>
-                 {activeProperty.baths} BATHS
-               </div>
-            </div>
-
-            <Link to={`/properties/${activeProperty.id}`} className="btn-primary" style={{ display: 'block', textAlign: 'center', padding: '1rem', borderRadius: 'var(--radius-lg)', fontWeight: '700' }}>
-              Explore Detail Page &rarr;
-            </Link>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* Floating Legend / Stats */}
-      <div style={{ position: 'absolute', bottom: '2rem', right: '2rem', zIndex: 10 }}>
-        <div className="glass" style={{ padding: '1rem 1.5rem', borderRadius: 'var(--radius-lg)', background: 'rgba(15,23,42,0.9)', color: 'white' }}>
-           <div style={{ fontSize: '0.75rem', fontWeight: '800', color: 'var(--primary)', letterSpacing: '1px', marginBottom: '0.5rem' }}>LIVE MARKET DATA</div>
-           <div style={{ display: 'flex', gap: '1.5rem' }}>
-             <div>
-               <div style={{ fontSize: '1.25rem', fontWeight: '800' }}>148</div>
-               <div style={{ fontSize: '0.65rem', opacity: 0.6 }}>ACTIVE LISTINGS</div>
-             </div>
-             <div style={{ borderLeft: '1px solid rgba(255,255,255,0.1)' }}></div>
-             <div>
-               <div style={{ fontSize: '1.25rem', fontWeight: '800' }}>$4.2M</div>
-               <div style={{ fontSize: '0.65rem', opacity: 0.6 }}>AVG. ASSET VAL.</div>
-             </div>
-           </div>
-        </div>
-      </div>
-      
-      <style>{`
-        .marker-pulse {
-          animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-          0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
-          70% { transform: scale(1.1); box-shadow: 0 0 0 15px rgba(99, 102, 241, 0); }
-          100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
-        }
-      `}</style>
     </div>
   );
 };
 
 export default MapSearch;
-

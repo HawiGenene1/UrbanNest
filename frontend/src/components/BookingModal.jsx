@@ -132,7 +132,7 @@ const BookingModal = ({ property, onClose, onComplete }) => {
               <h3 style={{ fontSize: '1.25rem', fontWeight: '800', margin: '0 0 0.25rem 0', color: '#0f172a' }}>{property.title}</h3>
               <p style={{ margin: 0, color: '#64748b', fontSize: '0.95rem', fontWeight: '500' }}>{property.location}</p>
               <div style={{ fontWeight: '900', color: 'var(--primary)', marginTop: '0.75rem', fontSize: '1.1rem' }}>
-                ${property.price.toLocaleString()}
+                {property.price.toLocaleString()} Birr
                 <span style={{ fontSize: '0.85rem', fontWeight: '600', opacity: 0.7 }}>{property.status === 'Rent' ? '/month' : ' (Est. Price)'}</span>
               </div>
             </div>
